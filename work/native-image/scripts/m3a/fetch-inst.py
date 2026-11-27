@@ -28,13 +28,31 @@ K = importlib.util.module_from_spec(spec); spec.loader.exec_module(K)
 V = sys.argv[1]; LOADER = sys.argv[2] if len(sys.argv) > 2 else '0.19.5'
 I = f'{W}/inst-{V}'; F = f'{I}/files'
 os.makedirs(f'{F}/versions/{V}', exist_ok=True)
-man = K.https_json(K.MANIFEST)
-row = [r for r in man['versions'] if r['id'] == V][0]
-vj = K.https_json(row['url'])
+# Pinned metadata (2026-11-27): Mojang re-issues a version json in place (26.3 after 2026-11-15: lwjgl-freetype
+# 3.4.3 -> 3.4.3-mojang-2.15.0, a new asset index, an extra JVM argument) and serves only the newest one; Fabric's
+# profile is generated on request. Either change moves the classpath away from tools/avpplay/pins/baked-<v>.cp and
+# fails the launcher stage on every new Mac. So the files the pinned classpath was baked from are in the repository
+# (tools/avpplay/pins/minecraft-<v>.json, fabric-<v>-<loader>.json) and win over the servers; every jar, the client
+# and the asset index they name are still downloaded from Mojang/Fabric and checked against the sha1 in them. A
+# version without a pinned file is fetched as before.
+PINS = Path(ROOT) / 'tools' / 'avpplay' / 'pins'
+pin_vj = PINS / f'minecraft-{V}.json'
+if pin_vj.is_file():
+    vj = json.load(open(pin_vj))
+    print('  version json: pinned', pin_vj.name, flush=True)
+else:
+    man = K.https_json(K.MANIFEST)
+    row = [r for r in man['versions'] if r['id'] == V][0]
+    vj = K.https_json(row['url'])
 json.dump(vj, open(f'{F}/versions/{V}/{V}.json', 'w'), indent=1)
 c = vj['downloads']['client']
 assert K.download(c['url'], f'{F}/versions/{V}/client.jar', c['sha1'], c['size']), 'client'
-fp = K.https_json(f'https://meta.fabricmc.net/v2/versions/loader/{V}/{LOADER}/profile/json')
+pin_fp = PINS / f'fabric-{V}-{LOADER}.json'
+if pin_fp.is_file():
+    fp = json.load(open(pin_fp))
+    print('  fabric profile: pinned', pin_fp.name, flush=True)
+else:
+    fp = K.https_json(f'https://meta.fabricmc.net/v2/versions/loader/{V}/{LOADER}/profile/json')
 json.dump(fp, open(f'{F}/versions/{V}/fabric-profile.json', 'w'), indent=1)
 vjobs, fjobs = K.lib_jobs(vj), K.lib_jobs(fp)
 for jobs, lab in ((vjobs, 'vanilla'), (fjobs, 'fabric')):

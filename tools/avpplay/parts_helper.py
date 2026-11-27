@@ -58,7 +58,8 @@ SKIP_NAMES = {".DS_Store", "__pycache__", ".git"}
 HEADERS_IN = ("work/natives/scripts/fetch-graphics-headers.py",)
 VIVECRAFT_IN = ("work/vivecraft-openxr-26.3/", "work/vivecraft-openxr-26.2/canonicalize-vivecraft-jar.py")
 MINECRAFT_IN = ("work/native-image/scripts/m3a/fetch-inst.py", "work/native-image/scripts/m3a/mods-*",
-                "tools/vivecraft_install_instance.py")    # fetch-inst.py loads it
+                "tools/vivecraft_install_instance.py",    # fetch-inst.py loads it
+                "tools/avpplay/pins/minecraft-*", "tools/avpplay/pins/fabric-*")    # pinned version json + profile
 NATIVES_IN = (
     "work/natives/", "work/native-image/scripts/t2/", "work/native-image/scripts/t4-src/",
     "work/native-image/scripts/t4/glfwrefs.py", "work/native-image/scripts/t8b/", "work/native-image/scripts/jdk.sh",
